@@ -11,6 +11,7 @@
 import json
 import os
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -73,6 +74,25 @@ def check(text, version):
         return [f"CHANGELOG.md 最上面要是 {version}，現在是 {parts[0][0] if parts else '空的'}"]
     out = [f"{name}：{problem}" for name, title, _, body in parts if name not in OLD for problem in lacking(title, body)]
     return out + [f"{name}：要有一行「**診斷的數字會不會變**：不會。」，或寫「會。」加上哪幾項、為什麼" for name, _, _, body in parts if "." not in name and not MOVED.search(body)]
+
+
+def moved():
+    """version.py 寫的 {版本: 哪些數字會變}。"""
+    return runpy.run_path(str(ROOT / VERSION_FILE))["CHANGED"]
+
+
+def unmatched(text, changed):
+    """公告說數字會不會變，和 version.py 的紀錄對不上的版本。標錯版本時，程式比較兩次診斷不會提醒，所以在這裡擋下。"""
+    noted, out = {str(k) for k, names in changed.items() if names}, []
+    for name, _, _, body in split(text):
+        said = MOVED.search(body)
+        if "." in name or not said:
+            continue
+        if said[0].endswith("不會。") and name in noted:
+            out.append(f"{name}：公告說診斷的數字不會變，version.py 的 CHANGED 卻有 {name} 的紀錄")
+        elif not said[0].endswith("不會。") and name not in noted:
+            out.append(f"{name}：公告說診斷的數字會變，version.py 的 CHANGED 卻沒有 {name} 的紀錄，看看是不是標錯版本")
+    return out
 
 
 def pending():
@@ -167,7 +187,7 @@ def main(argv):
     version, waiting = stated((ROOT / VERSION_FILE).read_text(encoding="utf-8")), pending()
     repo = os.environ.get("GITHUB_REPOSITORY", "typedrobin/flow-diagnostic")
     if argv == ["check"]:
-        problems = check(text, version) + [f"changes/{name}：{p}" for name, entry in waiting.items() for p in lacking_entry(entry)]
+        problems = check(text, version) + unmatched(text, moved()) + [f"changes/{name}：{p}" for name, entry in waiting.items() for p in lacking_entry(entry)]
         sys.exit("發行說明還不能用：\n" + "\n".join(f"- {p}" for p in problems) if problems else print("發行說明寫齊了"))
     if argv == ["next"]:
         print(f"目前版本 {version}，還沒發布的修改有 {len(waiting)} 個")

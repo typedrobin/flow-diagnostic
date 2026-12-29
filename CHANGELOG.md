@@ -2,7 +2,9 @@
 
 從 8 開始，版本號是整數，每發布一次加 1。每一版的說明都會寫「診斷的數字會不會變」。7.3 以前有小數點：小數點前面的數字變大，表示量的方法改了；只有後面的變大，表示小幅改進或修正錯誤。
 
-這裡的文字會自動放到 GitHub 的發布頁。寫法見 [AGENTS.md](AGENTS.md)。
+從第 8 版開始，這裡的文字會自動放到 GitHub 的[發布頁](https://github.com/typedrobin/flow-diagnostic/releases)。寫法見 [AGENTS.md](AGENTS.md)。
+
+7.3 以前的版本只留下說明，沒有提供下載。舊段落裡提到的下載檔，請改用[最新版](https://github.com/typedrobin/flow-diagnostic/releases/latest)。
 
 ## 8：看版本號就知道哪個比較新，也寫明可以自由使用（2026-12-29）
 
@@ -37,6 +39,8 @@ flow-diagnostic 是裝在 AI 工具（例如 Codex 或 Claude Code）裡的技�
 它一樣只看不改，不會動到你的專案。
 
 ## 7.3：不太確定的數字，會說出可能的範圍（2026-12-27）
+
+> 從這裡開始是舊版的說明，已經不提供下載。
 
 flow-diagnostic 是裝在 AI 工具（例如 Codex 或 Claude Code）裡的技能。裝好之後對 AI 說「用 flow-diagnostic 診斷這個專案」，它就會看你的 GitHub 專案，寫一份報告，告訴你改動從寫好到上線，時間花在哪裡、哪裡容易出錯。這一版主要讓報告更老實：有些數字沒辦法量得很準，報告會說出可能的範圍，不會讓你以為很準。
 

@@ -355,4 +355,3 @@ python3 <skill>/scripts/pack.py <資料夾>
 - 使用者沒有要求時，不要開多個代理同時做。
 - 試跑的時候不要同時跑別的程式，不然量到的時間會變長。
 - 改過 `scripts/` 之後，在 `<skill>` 執行 `python3 -m unittest discover -s tests`。測試用模擬的專案，不連網路。
-- 平常的修改先不升版本，記下哪些指標受影響，要發布新版時再一起升。版本是整數，每發布一次加 1。發布時，`scripts/version.py`、本檔開頭的設定和標題，三個地方的版本要一起改；數字會變的，也在 `scripts/version.py` 寫下哪些指標受影響，下次比較才會提出警告。
