@@ -46,6 +46,20 @@ class Check(unittest.TestCase):
         for said in ("不會。", "會。等待時間可能變長，因為以前算得太短。"):
             self.assertEqual(notes.check(text(f"**診斷的數字會不會變**：{said}"), "8"), [])
 
+    def test_numbers_match_the_code(self):
+        """公告說數字會變，version.py 的這一版就要有紀錄；說不會變，就不能有。標錯版本也要擋下。"""
+        def text(said):
+            return TEXT.replace("## 7.0：", "## 9：").replace("### 我需要", f"**診斷的數字會不會變**：{said}\n\n### 我需要")
+        moves, stays = text("會。等待時間可能變長，因為以前算得太短。"), text("不會。")
+        some = {"等待時間": "算法改了"}
+        for said, changed, good in ((moves, {9: some}, True), (moves, {"9": some}, True), (moves, {}, False), (moves, {8: some}, False), (moves, {9: {}}, False),
+                                    (stays, {}, True), (stays, {8: some}, True), (stays, {9: {}}, True), (stays, {9: some}, False)):
+            self.assertEqual(not notes.unmatched(said, changed), good, (said == moves, changed))
+        self.assertEqual(notes.unmatched(TEXT, {7: some}), [])  # 有小數點的舊版不檢查
+
+    def test_the_real_numbers_match(self):
+        self.assertEqual(notes.unmatched((notes.ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), notes.moved()), [])
+
     def test_each_problem(self):
         for old, new, said in ((GOOD.split("\n")[0], "改了一些東西。", "開頭"), ("**1. 會看通過是不是真的有檢查**", "會看", "小標題"), ("### 我需要做什麼？", "### 其他", "依序"),
                                ("- **以前診斷過**：把上次的壓縮檔一起附上。", "", "以前診斷過"), (GOOD.split("\n")[6], "更準了。", "太短")):
@@ -108,6 +122,12 @@ class PullRequest(unittest.TestCase):
         """每次發布加 1，沒有小數點。"""
         for before, now, good in (("7.3", "8", True), ("8", "9", True), ("9", "10", True), ("7.3", "7.4", False), ("8", "8.1", False), ("8", "10", False), ("8", "7", False)):
             self.assertEqual(not notes.check_pr([], before, now, []), good, (before, now))
+
+
+class License(unittest.TestCase):
+    def test_same(self):
+        """授權條款有兩份，安裝包裡的和最外層的要一樣。"""
+        self.assertEqual((notes.ROOT / "LICENSE").read_bytes(), (notes.ROOT / "flow-diagnostic/LICENSE").read_bytes())
 
 
 class Page(unittest.TestCase):
