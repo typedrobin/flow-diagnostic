@@ -1,0 +1,69 @@
+name: 檢查與發布
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: 測試（Python ${{ matrix.python }}）
+    # Ubuntu 26.04 沒有提供 Python 3.9，所以固定用 24.04。
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.13']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # 要和 main 比較，才知道這個 PR 改了什麼
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: 全部測試
+        working-directory: flow-diagnostic
+        run: python -m unittest discover -s tests
+      - name: 發行說明寫齊了，也沒有行話
+        run: |
+          python -m unittest discover -s release
+          python release/notes.py check
+      - name: 改了技能就要附說明，發布時要清掉小檔案
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: python release/notes.py pr "origin/$BASE"
+
+  # 版本號是新的才會發布，其他時候只確認打包得起來，並更新改過的說明。
+  release:
+    name: 發布新版
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # 要看得到以前的版本，才列得出這一版的 PR
+      - name: 打包，版本號是新的就發布，發布頁的說明和 CHANGELOG.md 一致
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' flow-diagnostic/scripts/version.py)
+          stated=$(sed -n 's/^  version: "\(.*\)"$/\1/p' flow-diagnostic/SKILL.md)
+          if [ -z "$version" ] || [ "$version" != "$stated" ]; then
+            echo "::error::版本號不一致：version.py 是 $version，SKILL.md 是 $stated"; exit 1
+          fi
+          file="flow-diagnostic-$version.skill"
+          git archive --format=zip --output="$file" HEAD flow-diagnostic
+          python3 release/notes.py publish "$file"

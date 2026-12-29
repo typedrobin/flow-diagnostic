@@ -1,0 +1,3 @@
+# 只管顯示的名稱。讀不懂這個檔案的工具會略過它，不影響使用。
+interface:
+  display_name: "flow-diagnostic"
